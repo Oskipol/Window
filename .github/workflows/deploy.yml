@@ -35,5 +35,5 @@ jobs:
           URL: ${{ secrets.WINDOWURL }}
         run: |
           jq -n --arg m "$MSG" --arg id "$GITHUB_SHA" '{head_commit: {message: $m, id: $id}}' |
-          curl -fsS -X POST "$URL" \
+          curl --fail-with-body -sS -X POST "$URL" \
             -H "Content-Type: application/json" -H "X-GitHub-Event: push" -d @-
