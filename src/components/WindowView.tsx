@@ -75,8 +75,6 @@ export default function WindowView({ head }: Props) {
           h.y * s.distScale + s.screenH / 2 + s.camOffsetY,
           h.z * s.distScale,
         );
-      } else {
-        target.copy(DEFAULT_EYE);
       }
       eye.lerp(target, s.smoothing);
 
