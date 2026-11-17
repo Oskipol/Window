@@ -9,7 +9,7 @@ export default function App() {
 
   return (
     <>
-      <WindowView />
+      <WindowView head={head} />
       {cameraOn ? (
         <HeadDebug head={head} videoRef={videoRef} />
       ) : (
