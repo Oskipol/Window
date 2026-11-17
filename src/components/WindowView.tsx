@@ -68,6 +68,7 @@ export default function WindowView({ head }: Props) {
 
     renderer.setAnimationLoop(() => {
       const h = head.current;
+      target.copy(DEFAULT_EYE);
       if (h.detected) {
         // pozycja względem kamerki -> względem środka ekranu
         target.set(
