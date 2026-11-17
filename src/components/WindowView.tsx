@@ -66,9 +66,10 @@ export default function WindowView({ head }: Props) {
     const eye = DEFAULT_EYE.clone();
     const target = new THREE.Vector3();
 
+    target.copy(DEFAULT_EYE);
     renderer.setAnimationLoop(() => {
       const h = head.current;
-      target.copy(DEFAULT_EYE);
+      
       if (h.detected) {
         // pozycja względem kamerki -> względem środka ekranu
         target.set(
