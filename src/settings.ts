@@ -13,6 +13,9 @@ export type Settings = {
   showRoom: boolean;
   showCamera: boolean;
   stereoStrength: number;
+  leakRed: number;
+  leakCyan: number;
+  ghostTest: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -30,6 +33,9 @@ export const DEFAULT_SETTINGS: Settings = {
   showRoom: true,
   showCamera: true,
   stereoStrength: 0.5,
+  leakRed: 0,
+  leakCyan: 0,
+  ghostTest: false,
 };
 
 const KEY = "wirtualne-okno-settings";
@@ -37,7 +43,7 @@ const KEY = "wirtualne-okno-settings";
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw), ghostTest: false };
   } catch {
   }
   return { ...DEFAULT_SETTINGS };

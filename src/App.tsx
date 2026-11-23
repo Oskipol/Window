@@ -6,6 +6,7 @@ import SettingsPanel from "./components/SettingsPanel";
 import StatusBadge from "./components/StatusBadge";
 import HeadDebug from "./components/HeadDebug";
 import { useHeadTracking } from "./hooks/useHeadTracking";
+import GhostTest from "./components/GhostTest";
 import { loadSettings, saveSettings, type Settings } from "./settings";
 
 type Step = "start" | "calib" | "window";
@@ -63,17 +64,27 @@ export default function App() {
         />
       )}
 
-      {step === "window" && (
+            {step === "window" && (
         <>
           <StatusBadge head={head} distScale={settings.distScale} />
           {settings.showCamera && <HeadDebug head={head} videoRef={videoRef} />}
-          {panelOpen ? (
+          {settings.ghostTest ? (
+            <GhostTest
+              settings={settings}
+              onChange={update}
+              onClose={() => update({ ghostTest: false })}
+            />
+          ) : panelOpen ? (
             <SettingsPanel
               settings={settings}
               onChange={update}
               onRecalibrate={() => {
                 setPanelOpen(false);
                 setStep("calib");
+              }}
+              onGhostTest={() => {
+                setPanelOpen(false);
+                update({ ghostTest: true, stereo: true });
               }}
               onClose={() => setPanelOpen(false)}
             />

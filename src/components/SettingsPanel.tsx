@@ -5,10 +5,11 @@ type Props = {
   settings: Settings;
   onChange: (patch: Partial<Settings>) => void;
   onRecalibrate: () => void;
+  onGhostTest: () => void;
   onClose: () => void;
 };
 
-export default function SettingsPanel({ settings: s, onChange, onRecalibrate, onClose }: Props) {
+export default function SettingsPanel({ settings: s, onChange, onRecalibrate, onGhostTest, onClose }: Props) {
   const toggleFullscreen = () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen();
@@ -59,6 +60,9 @@ export default function SettingsPanel({ settings: s, onChange, onRecalibrate, on
               onChange={(e) => onChange({ stereoStrength: +e.target.value })}
             />
           </label>
+                    <button className="btn" onClick={onGhostTest}>
+            Dopasuj kolory do okularów
+          </button>
         </>
       )}
 

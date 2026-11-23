@@ -1,8 +1,19 @@
 import * as THREE from "three";
 
+// Poziomy korekty poświaty pokazywane w teście (ułamek jasności)
+export const GHOST_LEVELS = [0, 0.02, 0.04, 0.07, 0.1, 0.14, 0.2, 0.28];
+
+export type AnaglyphOptions = {
+  swap: boolean; // czerwone szkło na prawym oku
+  test: boolean; // zamiast sceny: tablica testowa do dopasowania kolorów
+  leakRed: number; // ile obrazu turkusowego przebija przez czerwone szkło
+  leakCyan: number; // ile obrazu czerwonego przebija przez niebieskie szkło
+};
+
 // Tryb 3D na okulary czerwono-niebieskie.
 // Scena jest rysowana dwa razy (dla lewego i prawego oka) do osobnych tekstur,
 // a potem składana w jeden obraz: lewe oko -> kanał czerwony, prawe -> zielony i niebieski.
+// Dodatkowo odejmujemy "poświatę", czyli to, co przebija przez szkło dla drugiego oka.
 export class Anaglyph {
   private left = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
   private right = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
@@ -16,6 +27,11 @@ export class Anaglyph {
         tLeft: { value: this.left.texture },
         tRight: { value: this.right.texture },
         swap: { value: false },
+        test: { value: false },
+        leakRed: { value: 0 },
+        leakCyan: { value: 0 },
+        aspect: { value: 1 },
+        levels: { value: GHOST_LEVELS },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -24,33 +40,58 @@ export class Anaglyph {
           gl_Position = vec4(position.xy, 0.0, 1.0);
         }
       `,
-            fragmentShader: /* glsl */ `
+      fragmentShader: /* glsl */ `
         uniform sampler2D tLeft;
         uniform sampler2D tRight;
         uniform bool swap;
+        uniform bool test;
+        uniform float leakRed;
+        uniform float leakCyan;
+        uniform float aspect;
+        uniform float levels[8];
         varying vec2 vUv;
 
-        // Macierze Dubois (czerwony-turkusowy, ekrany LCD), wpisane wierszami
-        const mat3 ML = mat3(
-           0.4561000,  0.5004840,  0.1763810,
-          -0.0400822, -0.0378246, -0.0157589,
-          -0.0152161, -0.0205971, -0.0054686);
-        const mat3 MR = mat3(
-          -0.0434706, -0.0879388, -0.0015553,
-           0.3784760,  0.7336400, -0.0184503,
-          -0.0721527, -0.1129610,  1.2264000);
+        const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+        // Korekta poświaty: przez czerwone szkło widać czerwony + leakRed * turkusowy,
+        // więc odejmujemy to od czerwonego (a żeby nie zejść poniżej zera, podnosimy czerń).
+        // Tak samo dla niebieskiego szkła. Przy 0 nic się nie zmienia.
+        vec3 combine(vec3 redImg, vec3 cyanImg, float kRed, float kCyan) {
+          float L = dot(redImg, LUMA);
+          float R = dot(cyanImg, LUMA);
+          float red = kRed + (1.0 - kRed) * L - kRed * R;
+          vec2 gb = kCyan + (1.0 - kCyan) * cyanImg.gb - kCyan * L;
+          return vec3(red, gb);
+        }
 
         void main() {
-          vec3 a = texture2D(tLeft, vUv).rgb;
-          vec3 b = texture2D(tRight, vUv).rgb;
-          vec3 redEye = swap ? b : a;
-          vec3 cyanEye = swap ? a : b;
+          vec3 col = vec3(0.0);
 
-          // macierze działają na kolorach "jak na ekranie" (sRGB), więc przeliczamy tam i z powrotem
-          vec3 l = pow(clamp(redEye, 0.0, 1.0), vec3(1.0 / 2.2));
-          vec3 r = pow(clamp(cyanEye, 0.0, 1.0), vec3(1.0 / 2.2));
-          vec3 c = clamp(l * ML + r * MR, 0.0, 1.0);
-          gl_FragColor = vec4(pow(c, vec3(2.2)), 1.0);
+          if (test) {
+            // Tablica testowa: 8 kolumn, każda z inną korektą.
+            // Górny rząd: turkusowy kwadrat (test czerwonego szkła).
+            // Dolny rząd: czerwone koło (test niebieskiego szkła).
+            float n = 8.0;
+            int i = int(floor(vUv.x * n));
+            float k = levels[i];
+            float cx = fract(vUv.x * n);
+            float dx = (cx - 0.5) * aspect / n;
+            bool gap = cx < 0.03 || cx > 0.97;
+
+            if (!gap && vUv.y > 0.66 && vUv.y < 0.96) {
+              float sq = max(abs(dx), abs(vUv.y - 0.81)) < 0.065 ? 1.0 : 0.0;
+              col = combine(vec3(0.0), vec3(sq), k, 0.0);
+            } else if (!gap && vUv.y > 0.32 && vUv.y < 0.62) {
+              float ci = length(vec2(dx, vUv.y - 0.47)) < 0.075 ? 1.0 : 0.0;
+              col = combine(vec3(ci), vec3(0.0), 0.0, k);
+            }
+          } else {
+            vec3 a = clamp(texture2D(tLeft, vUv).rgb, 0.0, 1.0);
+            vec3 b = clamp(texture2D(tRight, vUv).rgb, 0.0, 1.0);
+            col = combine(swap ? b : a, swap ? a : b, leakRed, leakCyan);
+          }
+
+          gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
         }
       `,
@@ -65,6 +106,7 @@ export class Anaglyph {
   setSize(width: number, height: number) {
     this.left.setSize(width, height);
     this.right.setSize(width, height);
+    this.material.uniforms.aspect.value = width / height;
   }
 
   render(
@@ -72,13 +114,20 @@ export class Anaglyph {
     scene: THREE.Scene,
     camLeft: THREE.Camera,
     camRight: THREE.Camera,
-    swap: boolean,
+    o: AnaglyphOptions,
   ) {
-    this.material.uniforms.swap.value = swap;
-    renderer.setRenderTarget(this.left);
-    renderer.render(scene, camLeft);
-    renderer.setRenderTarget(this.right);
-    renderer.render(scene, camRight);
+    const u = this.material.uniforms;
+    u.swap.value = o.swap;
+    u.test.value = o.test;
+    u.leakRed.value = o.leakRed;
+    u.leakCyan.value = o.leakCyan;
+
+    if (!o.test) {
+      renderer.setRenderTarget(this.left);
+      renderer.render(scene, camLeft);
+      renderer.setRenderTarget(this.right);
+      renderer.render(scene, camRight);
+    }
     renderer.setRenderTarget(null);
     renderer.render(this.quadScene, this.quadCamera);
   }

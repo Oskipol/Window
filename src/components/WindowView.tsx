@@ -78,7 +78,12 @@ export default function WindowView({ head, settingsRef, sceneId, screenW, screen
         eyeR.copy(eye).x += half;
         applyOffAxis(camLeft, eyeL, w, hh);
         applyOffAxis(camRight, eyeR, w, hh);
-        anaglyph.render(renderer, scene, camLeft, camRight, s.swapColors);
+        anaglyph.render(renderer, scene, camLeft, camRight, {
+          swap: s.swapColors,
+          test: s.ghostTest,
+          leakRed: s.leakRed,
+          leakCyan: s.leakCyan,
+        });
       } else {
         applyOffAxis(camera, eye, w, hh);
         renderer.render(scene, camera);
