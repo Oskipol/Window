@@ -14,7 +14,7 @@ const MODEL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 
 const HFOV = 60;
-const IPD = 6.3;
+const EYE_SPAN = 9.0;
 
 export function useHeadTracking(enabled: boolean) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -47,10 +47,14 @@ export function useHeadTracking(enabled: boolean) {
       videoRef.current = video;
 
       const fileset = await FilesetResolver.forVisionTasks(WASM);
-      landmarker = await FaceLandmarker.createFromOptions(fileset, {
+            landmarker = await FaceLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: MODEL, delegate: "GPU" },
         runningMode: "VIDEO",
         numFaces: 1,
+        minFaceDetectionConfidence: 0.3,
+        minFacePresenceConfidence: 0.3,
+        minTrackingConfidence: 0.3,
+        outputFacialTransformationMatrixes: true,
       });
       if (stopped) return cleanup();
 
@@ -62,24 +66,35 @@ export function useHeadTracking(enabled: boolean) {
         if (stopped) return;
         if (video.currentTime !== lastTime) {
           lastTime = video.currentTime;
-          const face = landmarker!.detectForVideo(video, performance.now()).faceLandmarks[0];
+                    const res = landmarker!.detectForVideo(video, performance.now());
+          const face = res.faceLandmarks[0];
 
           if (face) {
-            const r = face[468];
-            const l = face[473];
             const vw = video.videoWidth, vh = video.videoHeight;
+            // kąciki oczu: zewnętrzne 33 i 263, wewnętrzne 133 i 362
+            const outR = face[33], outL = face[263], inR = face[133], inL = face[362];
 
-            const dPx = Math.hypot((l.x - r.x) * vw, (l.y - r.y) * vh);
-            const z = (f * IPD) / dPx;
-            const cx = ((l.x + r.x) / 2 - 0.5) * vw;
-            const cy = ((l.y + r.y) / 2 - 0.5) * vh;
+            // obrót głowy w bok (yaw) z macierzy MediaPipe
+            const m = res.facialTransformationMatrixes?.[0]?.data;
+            const yaw = m ? Math.atan2(m[8], m[10]) : 0;
+            const cosYaw = Math.max(Math.cos(yaw), 0.5);
+
+            // rozstaw kącików na obrazie, poprawiony o obrót głowy
+            const dPx = Math.hypot((outL.x - outR.x) * vw, (outL.y - outR.y) * vh) / cosYaw;
+            const z = (f * EYE_SPAN) / dPx;
+
+            // środek między oczami ze wszystkich 4 kącików
+            const mx = (outR.x + outL.x + inR.x + inL.x) / 4;
+            const my = (outR.y + outL.y + inR.y + inL.y) / 4;
+            const cx = (mx - 0.5) * vw;
+            const cy = (my - 0.5) * vh;
 
             head.current = {
               x: (-cx * z) / f,
               y: (-cy * z) / f,
               z,
               detected: true,
-              eyes: [[r.x, r.y], [l.x, l.y]],
+              eyes: [[(outR.x + inR.x) / 2, (outR.y + inR.y) / 2], [(outL.x + inL.x) / 2, (outL.y + inL.y) / 2]],
             };
           } else {
             head.current.detected = false;

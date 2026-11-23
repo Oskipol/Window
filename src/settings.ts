@@ -12,6 +12,7 @@ export type Settings = {
   sceneId: string;
   showRoom: boolean;
   showCamera: boolean;
+  stereoStrength: number;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -28,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sceneId: "test",
   showRoom: true,
   showCamera: true,
+  stereoStrength: 0.5,
 };
 
 const KEY = "wirtualne-okno-settings";

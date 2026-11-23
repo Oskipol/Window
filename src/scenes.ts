@@ -12,7 +12,7 @@ export const SCENES: SceneDef[] = [
     id: "test",
     name: "Test (motyl)",
     url: "https://sparkjs.dev/assets/splats/butterfly.spz",
-    position: [0, 0, -20],
+    position: [0, 0, -8],
     scale: 12,
     flip: true,
   },

@@ -73,8 +73,9 @@ export default function WindowView({ head, settingsRef, sceneId, screenW, screen
 
       if (s.stereo) {
         // każde oko dostaje własną projekcję
-        eyeL.copy(eye).x -= s.ipd / 2;
-        eyeR.copy(eye).x += s.ipd / 2;
+        const half = (s.ipd * s.stereoStrength) / 2;
+        eyeL.copy(eye).x -= half;
+        eyeR.copy(eye).x += half;
         applyOffAxis(camLeft, eyeL, w, hh);
         applyOffAxis(camRight, eyeR, w, hh);
         anaglyph.render(renderer, scene, camLeft, camRight, s.swapColors);

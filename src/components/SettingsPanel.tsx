@@ -38,15 +38,28 @@ export default function SettingsPanel({ settings: s, onChange, onRecalibrate, on
         <input type="checkbox" checked={s.stereo} onChange={(e) => onChange({ stereo: e.target.checked })} />
         Tryb 3D (okulary czerwono-niebieskie)
       </label>
-      {s.stereo && (
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={s.swapColors}
-            onChange={(e) => onChange({ swapColors: e.target.checked })}
-          />
-          Czerwone szkło na prawym oku
-        </label>
+            {s.stereo && (
+        <>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={s.swapColors}
+              onChange={(e) => onChange({ swapColors: e.target.checked })}
+            />
+            Czerwone szkło na prawym oku
+          </label>
+          <label>
+            Siła 3D: {Math.round(s.stereoStrength * 100)}%
+            <input
+              type="range"
+              min={0.1}
+              max={1}
+              step={0.05}
+              value={s.stereoStrength}
+              onChange={(e) => onChange({ stereoStrength: +e.target.value })}
+            />
+          </label>
+        </>
       )}
 
       <label>
