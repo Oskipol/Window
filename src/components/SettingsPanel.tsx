@@ -1,0 +1,102 @@
+import type { Settings } from "../settings";
+import { SCENES } from "../scenes";
+
+type Props = {
+  settings: Settings;
+  onChange: (patch: Partial<Settings>) => void;
+  onRecalibrate: () => void;
+  onClose: () => void;
+};
+
+export default function SettingsPanel({ settings: s, onChange, onRecalibrate, onClose }: Props) {
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen();
+  };
+
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <b>Ustawienia</b>
+        <button className="icon" onClick={onClose} aria-label="Zamknij">
+          ✕
+        </button>
+      </div>
+
+      <label>
+        Widok
+        <select value={s.sceneId} onChange={(e) => onChange({ sceneId: e.target.value })}>
+          {SCENES.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="check">
+        <input type="checkbox" checked={s.stereo} onChange={(e) => onChange({ stereo: e.target.checked })} />
+        Tryb 3D (okulary czerwono-niebieskie)
+      </label>
+      {s.stereo && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={s.swapColors}
+            onChange={(e) => onChange({ swapColors: e.target.checked })}
+          />
+          Czerwone szkło na prawym oku
+        </label>
+      )}
+
+      <label>
+        Wygładzanie ruchu: {s.smoothing.toFixed(2)}
+        <input
+          type="range"
+          min={0.05}
+          max={1}
+          step={0.01}
+          value={s.smoothing}
+          onChange={(e) => onChange({ smoothing: +e.target.value })}
+        />
+      </label>
+
+      <label>
+        Kamerka nad ekranem: {s.camOffsetY.toFixed(1)} cm
+        <input
+          type="range"
+          min={0}
+          max={5}
+          step={0.1}
+          value={s.camOffsetY}
+          onChange={(e) => onChange({ camOffsetY: +e.target.value })}
+        />
+      </label>
+
+      <label className="check">
+        <input type="checkbox" checked={s.showRoom} onChange={(e) => onChange({ showRoom: e.target.checked })} />
+        Pokaż siatkę
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={s.showCamera}
+          onChange={(e) => onChange({ showCamera: e.target.checked })}
+        />
+        Podgląd kamery
+      </label>
+
+      <p className="muted small">
+        Ekran: {s.screenW} × {s.screenH} cm
+      </p>
+      <div className="row">
+        <button className="btn" onClick={onRecalibrate}>
+          Kalibruj ponownie
+        </button>
+        <button className="btn" onClick={toggleFullscreen}>
+          Pełny ekran
+        </button>
+      </div>
+    </div>
+  );
+}

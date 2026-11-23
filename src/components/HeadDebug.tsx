@@ -16,6 +16,7 @@ export default function HeadDebug({ head, videoRef }: Props) {
       const v = videoRef.current;
       if (c && v && v.readyState >= 2) {
         const ctx = c.getContext("2d")!;
+        // obraz jak w lustrze
         ctx.save();
         ctx.scale(-1, 1);
         ctx.drawImage(v, -c.width, 0, c.width, c.height);
@@ -28,18 +29,6 @@ export default function HeadDebug({ head, videoRef }: Props) {
           ctx.arc((1 - ex) * c.width, ey * c.height, 3, 0, Math.PI * 2);
           ctx.fill();
         }
-
-        ctx.fillStyle = "rgba(0,0,0,0.6)";
-        ctx.fillRect(0, c.height - 22, c.width, 22);
-        ctx.fillStyle = "#fff";
-        ctx.font = "12px monospace";
-        ctx.fillText(
-          h.detected
-            ? `x ${h.x.toFixed(1)}  y ${h.y.toFixed(1)}  z ${h.z.toFixed(1)} cm`
-            : "brak twarzy",
-          6,
-          c.height - 7,
-        );
       }
       raf = requestAnimationFrame(draw);
     };
@@ -47,15 +36,5 @@ export default function HeadDebug({ head, videoRef }: Props) {
     return () => cancelAnimationFrame(raf);
   }, [head, videoRef]);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      width={240}
-      height={180}
-      style={{
-        position: "fixed", right: 16, bottom: 16,
-        borderRadius: 8, border: "1px solid rgba(255,255,255,0.2)",
-      }}
-    />
-  );
+  return <canvas ref={canvasRef} width={200} height={150} className="camera-preview" />;
 }

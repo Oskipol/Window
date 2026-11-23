@@ -1,24 +1,88 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import WindowView from "./components/WindowView";
+import StartScreen from "./components/StartScreen";
+import Calibration from "./components/Calibration";
+import SettingsPanel from "./components/SettingsPanel";
+import StatusBadge from "./components/StatusBadge";
 import HeadDebug from "./components/HeadDebug";
 import { useHeadTracking } from "./hooks/useHeadTracking";
+import { loadSettings, saveSettings, type Settings } from "./settings";
+
+type Step = "start" | "calib" | "window";
 
 export default function App() {
+  const [step, setStep] = useState<Step>("start");
+  const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const { head, videoRef } = useHeadTracking(cameraOn);
 
+  // pętla rysowania czyta ustawienia z refa, żeby nie przebudowywać sceny przy każdej zmianie
+  const settingsRef = useRef(settings);
+  useEffect(() => {
+    settingsRef.current = settings;
+    saveSettings(settings);
+  }, [settings]);
+
+  const update = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }));
+
   return (
     <>
-      <WindowView head={head} />
-      {cameraOn ? (
-        <HeadDebug head={head} videoRef={videoRef} />
-      ) : (
-        <button
-          onClick={() => setCameraOn(true)}
-          style={{ position: "fixed", right: 16, bottom: 16, padding: "10px 16px" }}
-        >
-          Włącz kamerę
-        </button>
+      <WindowView
+        head={head}
+        settingsRef={settingsRef}
+        sceneId={settings.sceneId}
+        screenW={settings.screenW}
+        screenH={settings.screenH}
+        showRoom={settings.showRoom}
+      />
+
+      {step === "start" && (
+        <StartScreen
+          calibrated={settings.calibrated}
+          onStart={() => {
+            setCameraOn(true);
+            setStep("calib");
+          }}
+          onSkipCalibration={() => {
+            setCameraOn(true);
+            setStep("window");
+          }}
+        />
+      )}
+
+      {step === "calib" && (
+        <Calibration
+          head={head}
+          settings={settings}
+          onDone={(patch) => {
+            update(patch);
+            setStep("window");
+          }}
+          onCancel={() => setStep(settings.calibrated ? "window" : "start")}
+        />
+      )}
+
+      {step === "window" && (
+        <>
+          <StatusBadge head={head} distScale={settings.distScale} />
+          {settings.showCamera && <HeadDebug head={head} videoRef={videoRef} />}
+          {panelOpen ? (
+            <SettingsPanel
+              settings={settings}
+              onChange={update}
+              onRecalibrate={() => {
+                setPanelOpen(false);
+                setStep("calib");
+              }}
+              onClose={() => setPanelOpen(false)}
+            />
+          ) : (
+            <button className="btn gear" onClick={() => setPanelOpen(true)}>
+              ⚙ Ustawienia
+            </button>
+          )}
+        </>
       )}
     </>
   );

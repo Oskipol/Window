@@ -1,77 +1,64 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import GUI from "lil-gui";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import type { Head } from "../hooks/useHeadTracking";
+import type { Settings } from "../settings";
+import { SCENES } from "../scenes";
 import { applyOffAxis } from "../lib/offAxis";
 import { makeRoom } from "../lib/room";
+import { Anaglyph } from "../lib/anaglyph";
 
-type Props = { head: { current: Head } };
+type Props = {
+  head: { current: Head };
+  settingsRef: { current: Settings };
+  // te ustawienia zmieniają zawartość sceny, więc są osobnymi propsami
+  sceneId: string;
+  screenW: number;
+  screenH: number;
+  showRoom: boolean;
+};
 
-const DEFAULT_EYE = new THREE.Vector3(0, 0, 60); // gdy brak twarzy
+const DEFAULT_EYE = new THREE.Vector3(0, 0, 60);
+const ROOM_DEPTH = 50;
 
-export default function WindowView({ head }: Props) {
+export default function WindowView({ head, settingsRef, sceneId, screenW, screenH, showRoom }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
 
+  // 1. Renderer, kamery i pętla rysowania (tworzone raz)
   useEffect(() => {
-    // wszystko w centymetrach; ekran leży w z = 0, scena jest za nim (z < 0)
-    const s = {
-      screenW: 34.5,     // szerokość ekranu w cm (zmierz linijką!)
-      screenH: 19.4,     // wysokość ekranu w cm
-      camOffsetY: 1,     // ile cm nad ekranem jest kamerka
-      smoothing: 0.3,    // 0.1 = bardzo gładko, 1 = bez wygładzania
-      distScale: 1,      // ustawiane przez kalibrację
-      calibDist: 60,     // na jakiej odległości siedzisz przy kalibracji
-      showRoom: true,
-      calibrate() {
-        if (head.current.detected) s.distScale = s.calibDist / head.current.z;
-        gui.controllersRecursive().forEach((c) => c.updateDisplay());
-      },
-    };
-
-    const gui = new GUI({ title: "Ustawienia" });
-    gui.add(s, "screenW", 20, 80, 0.1).name("Szerokość ekranu [cm]");
-    gui.add(s, "screenH", 10, 50, 0.1).name("Wysokość ekranu [cm]");
-    gui.add(s, "camOffsetY", 0, 5, 0.1).name("Kamerka nad ekranem [cm]");
-    gui.add(s, "smoothing", 0.05, 1, 0.01).name("Wygładzanie");
-    gui.add(s, "calibDist", 30, 120, 1).name("Odległość kalibracji [cm]");
-    gui.add(s, "calibrate").name("Kalibruj");
-    gui.add(s, "distScale").name("Skala (z kalibracji)").disable();
-    const roomCtrl = gui.add(s, "showRoom").name("Pokaż siatkę");
-
     const canvas = canvasRef.current!;
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
     renderer.setPixelRatio(window.devicePixelRatio);
-    renderer.setSize(window.innerWidth, window.innerHeight);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera();
+    sceneRef.current = scene;
     scene.add(new SparkRenderer({ renderer }));
 
-    const room = makeRoom(s.screenW, s.screenH, 50);
-    scene.add(room);
-    roomCtrl.onChange((v: boolean) => (room.visible = v));
+    const camera = new THREE.PerspectiveCamera();
+    const camLeft = new THREE.PerspectiveCamera();
+    const camRight = new THREE.PerspectiveCamera();
+    const anaglyph = new Anaglyph();
 
-    const splat = new SplatMesh({
-      url: "https://sparkjs.dev/assets/splats/butterfly.spz",
-    });
-    splat.quaternion.set(1, 0, 0, 0);
-    splat.scale.setScalar(12);
-    splat.position.set(0, 0, -20);
-    scene.add(splat);
-
-    const onResize = () => renderer.setSize(window.innerWidth, window.innerHeight);
+    const onResize = () => {
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+      anaglyph.setSize(size.x, size.y);
+    };
+    onResize();
     window.addEventListener("resize", onResize);
 
     const eye = DEFAULT_EYE.clone();
-    const target = new THREE.Vector3();
+    const target = DEFAULT_EYE.clone();
+    const eyeL = new THREE.Vector3();
+    const eyeR = new THREE.Vector3();
 
-    target.copy(DEFAULT_EYE);
     renderer.setAnimationLoop(() => {
+      const s = settingsRef.current;
       const h = head.current;
-      
+
+      // brak twarzy: target się nie zmienia, kamera zostaje w ostatniej pozycji
       if (h.detected) {
-        // pozycja względem kamerki -> względem środka ekranu
         target.set(
           h.x * s.distScale,
           h.y * s.distScale + s.screenH / 2 + s.camOffsetY,
@@ -84,17 +71,56 @@ export default function WindowView({ head }: Props) {
       const w = (s.screenW * window.innerWidth) / window.screen.width;
       const hh = (s.screenH * window.innerHeight) / window.screen.height;
 
-      applyOffAxis(camera, eye, w, hh);
-      renderer.render(scene, camera);
+      if (s.stereo) {
+        // każde oko dostaje własną projekcję
+        eyeL.copy(eye).x -= s.ipd / 2;
+        eyeR.copy(eye).x += s.ipd / 2;
+        applyOffAxis(camLeft, eyeL, w, hh);
+        applyOffAxis(camRight, eyeR, w, hh);
+        anaglyph.render(renderer, scene, camLeft, camRight, s.swapColors);
+      } else {
+        applyOffAxis(camera, eye, w, hh);
+        renderer.render(scene, camera);
+      }
     });
 
     return () => {
       renderer.setAnimationLoop(null);
       window.removeEventListener("resize", onResize);
-      gui.destroy();
+      anaglyph.dispose();
       renderer.dispose();
+      sceneRef.current = null;
     };
-  }, [head]);
+  }, [head, settingsRef]);
 
-  return <canvas ref={canvasRef} style={{ display: "block" }} />;
+  // 2. Siatka (zależy od rozmiaru ekranu)
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene || !showRoom) return;
+    const room = makeRoom(screenW, screenH, ROOM_DEPTH);
+    scene.add(room);
+    return () => {
+      scene.remove(room);
+      room.geometry.dispose();
+      (room.material as THREE.Material).dispose();
+    };
+  }, [screenW, screenH, showRoom]);
+
+  // 3. Skan wybranej sceny
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const def = SCENES.find((d) => d.id === sceneId) ?? SCENES[0];
+    if (!scene || !def.url) return;
+    const splat = new SplatMesh({ url: def.url });
+    if (def.flip) splat.quaternion.set(1, 0, 0, 0);
+    splat.scale.setScalar(def.scale);
+    splat.position.set(...def.position);
+    scene.add(splat);
+    return () => {
+      scene.remove(splat);
+      splat.dispose();
+    };
+  }, [sceneId]);
+
+  return <canvas ref={canvasRef} className="scene-canvas" />;
 }
