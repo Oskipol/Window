@@ -1,5 +1,6 @@
 import type { Settings } from "../settings";
 import { SCENES } from "../scenes";
+import { KIND_LABELS, type WeatherKind } from "../lib/weather";
 
 type Props = {
   settings: Settings;
@@ -35,11 +36,38 @@ export default function SettingsPanel({ settings: s, onChange, onRecalibrate, on
         </select>
       </label>
 
+      <label>
+        Pogoda
+        <select
+          value={s.weatherMode}
+          onChange={(e) => onChange({ weatherMode: e.target.value as Settings["weatherMode"] })}
+        >
+          <option value="live">Na żywo (Wrocław)</option>
+          {(Object.keys(KIND_LABELS) as WeatherKind[]).map((k) => (
+            <option key={k} value={k}>
+              {KIND_LABELS[k]}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label>
+        Pora dnia
+        <select
+          value={s.timeMode}
+          onChange={(e) => onChange({ timeMode: e.target.value as Settings["timeMode"] })}
+        >
+          <option value="live">Na żywo</option>
+          <option value="day">Dzień</option>
+          <option value="night">Noc</option>
+        </select>
+      </label>
+
       <label className="check">
         <input type="checkbox" checked={s.stereo} onChange={(e) => onChange({ stereo: e.target.checked })} />
         Tryb 3D (okulary czerwono-niebieskie)
       </label>
-            {s.stereo && (
+      {s.stereo && (
         <>
           <label className="check">
             <input
@@ -60,7 +88,7 @@ export default function SettingsPanel({ settings: s, onChange, onRecalibrate, on
               onChange={(e) => onChange({ stereoStrength: +e.target.value })}
             />
           </label>
-                    <button className="btn" onClick={onGhostTest}>
+          <button className="btn" onClick={onGhostTest}>
             Dopasuj kolory do okularów
           </button>
         </>

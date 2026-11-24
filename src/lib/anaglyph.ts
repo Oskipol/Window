@@ -11,9 +11,6 @@ export type AnaglyphOptions = {
 };
 
 // Tryb 3D na okulary czerwono-niebieskie.
-// Scena jest rysowana dwa razy (dla lewego i prawego oka) do osobnych tekstur,
-// a potem składana w jeden obraz: lewe oko -> kanał czerwony, prawe -> zielony i niebieski.
-// Dodatkowo odejmujemy "poświatę", czyli to, co przebija przez szkło dla drugiego oka.
 export class Anaglyph {
   private left = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
   private right = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
@@ -33,14 +30,14 @@ export class Anaglyph {
         aspect: { value: 1 },
         levels: { value: GHOST_LEVELS },
       },
-      vertexShader: /* glsl */ `
+      vertexShader:`
         varying vec2 vUv;
         void main() {
           vUv = uv;
           gl_Position = vec4(position.xy, 0.0, 1.0);
         }
       `,
-      fragmentShader: /* glsl */ `
+      fragmentShader:`
         uniform sampler2D tLeft;
         uniform sampler2D tRight;
         uniform bool swap;

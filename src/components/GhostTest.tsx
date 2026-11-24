@@ -7,7 +7,6 @@ type Props = {
   onClose: () => void;
 };
 
-// Przyciski leżą dokładnie na polach tablicy testowej rysowanej w anaglyph.ts
 export default function GhostTest({ settings: s, onChange, onClose }: Props) {
   const redSide = s.swapColors ? "prawe" : "lewe";
   const cyanSide = s.swapColors ? "lewe" : "prawe";
@@ -46,8 +45,7 @@ export default function GhostTest({ settings: s, onChange, onClose }: Props) {
           <b>Dolny rząd:</b> zamknij <b>{redSide}</b> oko i kliknij pole, w którym koło jest najmniej widoczne.
         </p>
         <p className="muted small">
-          Wybrane: górny {pct(s.leakRed)}, dolny {pct(s.leakCyan)}. Jeśli kształt jest wszędzie jaśniejszy od tła,
-          albo wszędzie ciemniejszy, daj znać.
+          Wybrane: górny {pct(s.leakRed)}, dolny {pct(s.leakCyan)}.
         </p>
         <div className="row">
           <button className="btn" onClick={() => onChange({ leakRed: 0, leakCyan: 0 })}>

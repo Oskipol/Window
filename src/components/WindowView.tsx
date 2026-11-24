@@ -7,10 +7,13 @@ import { SCENES } from "../scenes";
 import { applyOffAxis } from "../lib/offAxis";
 import { makeRoom } from "../lib/room";
 import { Anaglyph } from "../lib/anaglyph";
+import { WeatherFx } from "../lib/weatherFx";
+import type { Weather } from "../lib/weather";
 
 type Props = {
   head: { current: Head };
   settingsRef: { current: Settings };
+  weatherRef: { current: Weather };
   // te ustawienia zmieniają zawartość sceny, więc są osobnymi propsami
   sceneId: string;
   screenW: number;
@@ -21,15 +24,16 @@ type Props = {
 const DEFAULT_EYE = new THREE.Vector3(0, 0, 60);
 const ROOM_DEPTH = 50;
 
-export default function WindowView({ head, settingsRef, sceneId, screenW, screenH, showRoom }: Props) {
+export default function WindowView({ head, settingsRef, weatherRef, sceneId, screenW, screenH, showRoom }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
+  const splatRef = useRef<SplatMesh | null>(null);
 
   // 1. Renderer, kamery i pętla rysowania (tworzone raz)
   useEffect(() => {
     const canvas = canvasRef.current!;
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1));
 
     const scene = new THREE.Scene();
     sceneRef.current = scene;
@@ -39,11 +43,14 @@ export default function WindowView({ head, settingsRef, sceneId, screenW, screen
     const camLeft = new THREE.PerspectiveCamera();
     const camRight = new THREE.PerspectiveCamera();
     const anaglyph = new Anaglyph();
+    const weatherFx = new WeatherFx();
+    scene.add(weatherFx.group);
+    const clock = new THREE.Clock();
 
     const onResize = () => {
       renderer.setSize(window.innerWidth, window.innerHeight);
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-      anaglyph.setSize(size.x, size.y);
+      anaglyph.setSize(Math.round(size.x * 0.75), Math.round(size.y * 0.75));
     };
     onResize();
     window.addEventListener("resize", onResize);
@@ -56,6 +63,11 @@ export default function WindowView({ head, settingsRef, sceneId, screenW, screen
     renderer.setAnimationLoop(() => {
       const s = settingsRef.current;
       const h = head.current;
+
+      // pogoda: deszcz, śnieg, mgła, pioruny i jasność sceny
+      const dt = Math.min(clock.getDelta(), 0.1);
+      weatherFx.update(dt, weatherRef.current);
+      splatRef.current?.recolor.setScalar(weatherFx.light);
 
       // brak twarzy: target się nie zmienia, kamera zostaje w ostatniej pozycji
       if (h.detected) {
@@ -72,7 +84,7 @@ export default function WindowView({ head, settingsRef, sceneId, screenW, screen
       const hh = (s.screenH * window.innerHeight) / window.screen.height;
 
       if (s.stereo) {
-        // każde oko dostaje własną projekcję
+        // każde oko dostaje własną projekcję; siła 3D zmniejsza rozsunięcie oczu
         const half = (s.ipd * s.stereoStrength) / 2;
         eyeL.copy(eye).x -= half;
         eyeR.copy(eye).x += half;
@@ -94,12 +106,13 @@ export default function WindowView({ head, settingsRef, sceneId, screenW, screen
       renderer.setAnimationLoop(null);
       window.removeEventListener("resize", onResize);
       anaglyph.dispose();
+      weatherFx.dispose();
       renderer.dispose();
       sceneRef.current = null;
     };
-  }, [head, settingsRef]);
+  }, [head, settingsRef, weatherRef]);
 
-  // 2. Siatka (zależy od rozmiaru ekranu)
+  // Siatka 
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene || !showRoom) return;
@@ -112,7 +125,7 @@ export default function WindowView({ head, settingsRef, sceneId, screenW, screen
     };
   }, [screenW, screenH, showRoom]);
 
-  // 3. Skan wybranej sceny
+  // Skan wybranej sceny
   useEffect(() => {
     const scene = sceneRef.current;
     const def = SCENES.find((d) => d.id === sceneId) ?? SCENES[0];
@@ -122,7 +135,9 @@ export default function WindowView({ head, settingsRef, sceneId, screenW, screen
     splat.scale.setScalar(def.scale);
     splat.position.set(...def.position);
     scene.add(splat);
+    splatRef.current = splat;
     return () => {
+      splatRef.current = null;
       scene.remove(splat);
       splat.dispose();
     };

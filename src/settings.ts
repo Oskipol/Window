@@ -1,21 +1,25 @@
+import type { WeatherKind } from "./lib/weather";
+
 export type Settings = {
-  screenW: number; // szerokość ekranu w cm
-  screenH: number; // wysokość ekranu w cm
+  screenW: number; // szerokość ekranu
+  screenH: number; // wysokość ekranu
   camOffsetY: number; // ile cm nad ekranem jest kamerka
-  smoothing: number; // 0.05 = bardzo gładko, 1 = bez wygładzania
+  smoothing: number; // wygładzenie
   distScale: number; // współczynnik z kalibracji
-  calibDist: number; // odległość przy kalibracji (cm)
+  calibDist: number; // odległość przy kalibracji
   calibrated: boolean;
-  stereo: boolean; // tryb 3D (okulary czerwono-niebieskie)
+  stereo: boolean; // tryb 3D
   swapColors: boolean; // zamiana oczu, gdy czerwone szkło jest na prawym oku
-  ipd: number; // rozstaw oczu (cm)
+  ipd: number; // rozstaw oczu
+  stereoStrength: number; // jak mocno rozsunięte są obrazy dla oczu
+  leakRed: number; // ile obrazu turkusowego przebija przez czerwone szkło
+  leakCyan: number; // ile obrazu czerwonego przebija przez niebieskie szkło
+  ghostTest: boolean; // ekran dopasowania kolorów (nie jest zapamiętywany)
   sceneId: string;
   showRoom: boolean;
   showCamera: boolean;
-  stereoStrength: number;
-  leakRed: number;
-  leakCyan: number;
-  ghostTest: boolean;
+  weatherMode: "live" | WeatherKind; // pogoda na żywo albo ustawiona ręcznie
+  timeMode: "live" | "day" | "night";
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -29,13 +33,15 @@ export const DEFAULT_SETTINGS: Settings = {
   stereo: false,
   swapColors: false,
   ipd: 6.3,
-  sceneId: "test",
-  showRoom: true,
-  showCamera: true,
   stereoStrength: 0.5,
   leakRed: 0,
   leakCyan: 0,
   ghostTest: false,
+  sceneId: "test",
+  showRoom: true,
+  showCamera: true,
+  weatherMode: "live",
+  timeMode: "live",
 };
 
 const KEY = "wirtualne-okno-settings";
@@ -45,6 +51,7 @@ export function loadSettings(): Settings {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw), ghostTest: false };
   } catch {
+    // brak dostępu do localStorage
   }
   return { ...DEFAULT_SETTINGS };
 }

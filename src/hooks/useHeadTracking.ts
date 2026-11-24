@@ -74,7 +74,7 @@ export function useHeadTracking(enabled: boolean) {
             // kąciki oczu: zewnętrzne 33 i 263, wewnętrzne 133 i 362
             const outR = face[33], outL = face[263], inR = face[133], inL = face[362];
 
-            // obrót głowy w bok (yaw) z macierzy MediaPipe
+            // obrót głowy w bok
             const m = res.facialTransformationMatrixes?.[0]?.data;
             const yaw = m ? Math.atan2(m[8], m[10]) : 0;
             const cosYaw = Math.max(Math.cos(yaw), 0.5);

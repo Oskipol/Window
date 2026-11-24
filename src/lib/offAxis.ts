@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-// eye: pozycja oka względem środka ekranu (cm), w, h: rozmiar ekranu (cm)
+// eye: pozycja oka względem środka ekranu
 export function applyOffAxis(
   camera: THREE.PerspectiveCamera,
   eye: THREE.Vector3,

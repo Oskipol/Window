@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import WindowView from "./components/WindowView";
 import StartScreen from "./components/StartScreen";
 import Calibration from "./components/Calibration";
 import SettingsPanel from "./components/SettingsPanel";
 import StatusBadge from "./components/StatusBadge";
 import HeadDebug from "./components/HeadDebug";
-import { useHeadTracking } from "./hooks/useHeadTracking";
 import GhostTest from "./components/GhostTest";
+import WeatherBadge from "./components/WeatherBadge";
+import { useWeather } from "./hooks/useWeather";
+import type { Weather } from "./lib/weather";
+import { useHeadTracking } from "./hooks/useHeadTracking";
 import { loadSettings, saveSettings, type Settings } from "./settings";
 
 type Step = "start" | "calib" | "window";
@@ -22,16 +25,37 @@ export default function App() {
   const settingsRef = useRef(settings);
   useEffect(() => {
     settingsRef.current = settings;
-    saveSettings(settings);
+    const t = setTimeout(() => saveSettings(settings), 300);
+    return () => clearTimeout(t);
   }, [settings]);
 
   const update = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }));
+
+  // pogoda na żywo, którą można nadpisać ręcznie w ustawieniach
+  const liveWeather = useWeather();
+  const shownWeather = useMemo<Weather>(() => {
+    const base: Weather = liveWeather ?? { kind: "clear", intensity: 0, isDay: true, wind: 0, temp: null };
+    const w = { ...base };
+    if (settings.weatherMode !== "live") {
+      w.kind = settings.weatherMode;
+      w.intensity = 0.8;
+      w.wind = 15;
+    }
+    if (settings.timeMode !== "live") w.isDay = settings.timeMode === "day";
+    return w;
+  }, [liveWeather, settings.weatherMode, settings.timeMode]);
+  const weatherRef = useRef(shownWeather);
+  useEffect(() => {
+    weatherRef.current = shownWeather;
+  }, [shownWeather]);
+  const manualWeather = settings.weatherMode !== "live" || settings.timeMode !== "live";
 
   return (
     <>
       <WindowView
         head={head}
         settingsRef={settingsRef}
+        weatherRef={weatherRef}
         sceneId={settings.sceneId}
         screenW={settings.screenW}
         screenH={settings.screenH}
@@ -64,9 +88,10 @@ export default function App() {
         />
       )}
 
-            {step === "window" && (
+      {step === "window" && (
         <>
           <StatusBadge head={head} distScale={settings.distScale} />
+          <WeatherBadge live={liveWeather} shown={shownWeather} manual={manualWeather} />
           {settings.showCamera && <HeadDebug head={head} videoRef={videoRef} />}
           {settings.ghostTest ? (
             <GhostTest
