@@ -35,7 +35,44 @@ export default function SettingsPanel({ settings: s, onChange, onRecalibrate, on
           ))}
         </select>
       </label>
+                {SCENES.find((d) => d.id === s.sceneId)?.photo && (
+        <>
+          <label>
+            Przybliżenie sceny: {s.photoZoom.toFixed(2)}×
+            <input
+              type="range"
+              min={0.8}
+              max={1.6}
+              step={0.01}
+              value={s.photoZoom}
+              onChange={(e) => onChange({ photoZoom: +e.target.value })}
+            />
+          </label>
+          <label>
+            Widok w pionie: {s.photoTilt > 0.05 ? "dół" : s.photoTilt < -0.05 ? "góra" : "środek"}
+            <input
+              type="range"
+              min={-1}
+              max={1}
+              step={0.05}
+              value={s.photoTilt}
+              onChange={(e) => onChange({ photoTilt: +e.target.value })}
+            />
+          </label>
+        </>
+      )}
 
+      <label>
+        Czułość ruchu głowy: {Math.round(s.motionScale * 100)}%
+        <input
+          type="range"
+          min={0.1}
+          max={1}
+          step={0.05}
+          value={s.motionScale}
+          onChange={(e) => onChange({ motionScale: +e.target.value })}
+        />
+      </label>
       <label>
         Pogoda
         <select

@@ -60,6 +60,8 @@ export default function App() {
         screenW={settings.screenW}
         screenH={settings.screenH}
         showRoom={settings.showRoom}
+        photoZoom={settings.photoZoom}
+        photoTilt={settings.photoTilt}
       />
 
       {step === "start" && (

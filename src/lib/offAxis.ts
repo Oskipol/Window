@@ -7,7 +7,7 @@ export function applyOffAxis(
   w: number,
   h: number,
   near = 1,
-  far = 3000,
+  far = 20000,
 ) {
   camera.position.copy(eye);
   camera.quaternion.identity(); // patrzy prosto w ekran, bez obracania

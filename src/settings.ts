@@ -18,6 +18,9 @@ export type Settings = {
   sceneId: string;
   showRoom: boolean;
   showCamera: boolean;
+  motionScale: number;
+  photoZoom: number;
+  photoTilt: number;
   weatherMode: "live" | WeatherKind; // pogoda na żywo albo ustawiona ręcznie
   timeMode: "live" | "day" | "night";
 };
@@ -37,9 +40,12 @@ export const DEFAULT_SETTINGS: Settings = {
   leakRed: 0,
   leakCyan: 0,
   ghostTest: false,
-  sceneId: "test",
-  showRoom: true,
+  sceneId: "city",
+  showRoom: false,
   showCamera: true,
+  motionScale: 0.6,
+  photoZoom: 1,
+  photoTilt: 0.5,
   weatherMode: "live",
   timeMode: "live",
 };
