@@ -102,3 +102,7 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
   position: fixed; left: 16px; bottom: 16px; padding: 6px 12px; border-radius: 999px; font-size: 13px;
   background: var(--card); border: 1px solid var(--border);
 }
+.card-box {
+  margin: 8px 0 16px; border: 2px solid #8ab4ff; box-sizing: border-box;
+  background: rgba(138, 180, 255, 0.12);
+}

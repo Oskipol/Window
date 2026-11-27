@@ -18,11 +18,36 @@ function sizeFromDiagonal(inches: number) {
   return { w: +(h * aspect).toFixed(1), h: +h.toFixed(1) };
 }
 
+// Przeglądarka nie podaje fizycznego rozmiaru ekranu, ale zna rozdzielczość.
+// Typowe rozdzielczości mają typowe przekątne, więc zgadujemy (karta poprawia, jeśli nie trafimy).
+const COMMON: Record<string, number> = {
+  "3440x1440": 34, "2560x1080": 29, "3840x1600": 38, "5120x2160": 34, "5120x1440": 49,
+  "3840x1080": 49, "2560x1440": 27, "3840x2160": 27, "1920x1080": 24, "1920x1200": 24,
+  "1680x1050": 22, "1366x768": 15.6, "2560x1600": 16, "2880x1800": 15.4, "3024x1964": 14.2,
+  "3456x2234": 16.2, "2560x1664": 13.6, "2880x1864": 15.3, "1440x900": 14, "1280x800": 13.3,
+};
+function guessDiagonal() {
+  // prawdziwe piksele (przy skalowaniu systemu 150% strona widzi mniej pikseli niż ma ekran)
+  const r = window.devicePixelRatio || 1;
+  const pw = Math.round(window.screen.width * r);
+  const ph = Math.round(window.screen.height * r);
+  const key = `${Math.max(pw, ph)}x${Math.min(pw, ph)}`;
+  return { key, inches: COMMON[key] as number | undefined };
+}
+
+// karta płatnicza (i legitymacja, dowód, prawo jazdy) ma zawsze 85,6 × 53,98 mm
+const CARD_W = 85.6;
+const CARD_H = 53.98;
+
 export default function Calibration({ head, settings, onDone, onCancel }: Props) {
+  const guess = guessDiagonal();
   const [step, setStep] = useState<1 | 2>(1);
+  // jak ustalamy rozmiar: zgadnięty, kartą albo ręcznie
+  const [mode, setMode] = useState<"guess" | "card" | "manual">(guess.inches ? "guess" : "card");
   const [screenW, setScreenW] = useState(settings.screenW);
   const [screenH, setScreenH] = useState(settings.screenH);
-  const [diagonal, setDiagonal] = useState(15.6);
+  const [diagonal, setDiagonal] = useState(guess.inches ?? 15.6);
+  const [pxPerMm, setPxPerMm] = useState(96 / 25.4); // ile pikseli strony to 1 mm
   const [calibDist, setCalibDist] = useState(settings.calibDist);
   const snap = useHeadSnapshot(head);
 
@@ -30,6 +55,20 @@ export default function Calibration({ head, settings, onDone, onCancel }: Props)
     const { w, h } = sizeFromDiagonal(diagonal);
     setScreenW(w);
     setScreenH(h);
+  };
+
+  const acceptGuess = () => {
+    const { w, h } = sizeFromDiagonal(guess.inches!);
+    setScreenW(w);
+    setScreenH(h);
+    setStep(2);
+  };
+
+  // z karty: znamy piksele na mm, a ekran ma znaną liczbę pikseli
+  const acceptCard = () => {
+    setScreenW(+(window.screen.width / pxPerMm / 10).toFixed(1));
+    setScreenH(+(window.screen.height / pxPerMm / 10).toFixed(1));
+    setStep(2);
   };
 
   const finish = () => {
@@ -45,10 +84,85 @@ export default function Calibration({ head, settings, onDone, onCancel }: Props)
 
   return (
     <div className="overlay">
-      <div className="card">
+      <div className="card" style={step === 1 && mode === "card" ? { width: "min(760px, 100%)" } : undefined}>
         <p className="muted small">Kalibracja, krok {step} z 2</p>
 
-        {step === 1 && (
+        {step === 1 && mode === "guess" && (
+          <>
+            <h2>Rozmiar ekranu</h2>
+            <p>
+              Wygląda na to, że masz monitor <b>{guess.inches}"</b> ({guess.key}), czyli około{" "}
+              <b>
+                {sizeFromDiagonal(guess.inches!).w} × {sizeFromDiagonal(guess.inches!).h} cm
+              </b>
+              . Zgadza się?
+            </p>
+            <p className="muted small">
+              Przeglądarka nie podaje prawdziwego rozmiaru ekranu, więc zgadujemy po rozdzielczości.
+            </p>
+            <div className="row">
+              <button className="btn primary" onClick={acceptGuess}>
+                Tak, zgadza się
+              </button>
+              <button className="btn" onClick={() => setMode("card")}>
+                Nie, zmierzę kartą
+              </button>
+              <button className="btn" onClick={() => setMode("manual")}>
+                Wpiszę ręcznie
+              </button>
+            </div>
+            <div className="row">
+              <button className="btn" onClick={onCancel}>
+                Wróć
+              </button>
+            </div>
+          </>
+        )}
+
+        {step === 1 && mode === "card" && (
+          <>
+            <h2>Rozmiar ekranu: karta</h2>
+            <p>
+              Przyłóż do ekranu dowolną kartę płatniczą (albo legitymację, dowód, prawo jazdy: wszystkie
+              mają ten sam rozmiar) i suwakiem dopasuj prostokąt tak, żeby był dokładnie wielkości karty.
+            </p>
+            <div className="card-box" style={{ width: CARD_W * pxPerMm, height: CARD_H * pxPerMm, borderRadius: 3.18 * pxPerMm }} />
+            <div className="fields">
+              <button className="btn" onClick={() => setPxPerMm((v) => v - 0.01)}>
+                −
+              </button>
+              <input
+                type="range"
+                min={1.5}
+                max={8}
+                step={0.005}
+                value={pxPerMm}
+                onChange={(e) => setPxPerMm(+e.target.value)}
+                style={{ flex: 1 }}
+              />
+              <button className="btn" onClick={() => setPxPerMm((v) => v + 0.01)}>
+                +
+              </button>
+            </div>
+            <p className="muted small">
+              Wychodzi ekran {(window.screen.width / pxPerMm / 10).toFixed(1)} ×{" "}
+              {(window.screen.height / pxPerMm / 10).toFixed(1)} cm
+            </p>
+            <div className="row">
+              <button className="btn" onClick={() => (guess.inches ? setMode("guess") : onCancel())}>
+                Wróć
+              </button>
+              <button className="btn" onClick={() => setMode("manual")}>
+                Wpiszę ręcznie
+              </button>
+              <button className="btn primary" onClick={acceptCard}>
+                Dalej
+              </button>
+            </div>
+          </>
+        )}
+
+        {step === 1 && mode === "manual" && (
           <>
             <h2>Rozmiar ekranu</h2>
             <p>
@@ -76,7 +190,7 @@ export default function Calibration({ head, settings, onDone, onCancel }: Props)
               </button>
             </div>
             <div className="row">
-              <button className="btn" onClick={onCancel}>
+              <button className="btn" onClick={() => setMode(guess.inches ? "guess" : "card")}>
                 Wróć
               </button>
               <button className="btn primary" onClick={() => setStep(2)} disabled={screenW <= 0 || screenH <= 0}>

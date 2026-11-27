@@ -12,6 +12,8 @@ import { OneEuro } from "../lib/oneEuro";
 import { WeatherGrade } from "../lib/weatherGrade";
 import { RoomModel } from "../lib/roomModel";
 import type { Weather } from "../lib/weather";
+import { Dust } from "../lib/dust";
+import { Ivy } from "../lib/ivy";
 
 type Props = {
   head: { current: Head };
@@ -116,6 +118,10 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, scr
     const weatherFx = new WeatherFx();
     weatherRef2.current = weatherFx;
     scene.add(weatherFx.object);
+    const dust = new Dust();
+    scene.add(dust.object);
+        const ivy = new Ivy(`${import.meta.env.BASE_URL}scenes/ivy.png`);
+    scene.add(ivy.object);
     // filtr One Euro dla każdej osi pozycji oka
     const filters = [new OneEuro(), new OneEuro(), new OneEuro()];
     filters[0].beta = filters[1].beta = 0.01;
@@ -188,6 +194,10 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, scr
       // fizyczny rozmiar okna przeglądarki w cm
       const w = (s.screenW * window.innerWidth) / window.screen.width;
       const hh = (s.screenH * window.innerHeight) / window.screen.height;
+      dust.setScreen(w, hh);
+      dust.update(dt, weatherFx.grade);
+      ivy.setScreen(w, hh);
+      ivy.update(dt, weatherFx.grade);
 
       if (s.stereo) {
         // każde oko dostaje własną projekcję; siła 3D zmniejsza rozsunięcie oczu
@@ -213,6 +223,8 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, scr
       window.removeEventListener("resize", onResize);
       anaglyph.dispose();
       weatherFx.dispose();
+      dust.dispose();
+      ivy.dispose();
       weatherRef2.current = null;
       renderer.dispose();
       sceneRef.current = null;
