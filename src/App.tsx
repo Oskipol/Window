@@ -57,6 +57,7 @@ export default function App() {
         settingsRef={settingsRef}
         weatherRef={weatherRef}
         sceneId={settings.sceneId}
+        quality={settings.quality}
         screenW={settings.screenW}
         screenH={settings.screenH}
         showRoom={settings.showRoom}

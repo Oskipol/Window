@@ -14,12 +14,14 @@ import { RoomModel } from "../lib/roomModel";
 import type { Weather } from "../lib/weather";
 import { Dust } from "../lib/dust";
 import { Ivy } from "../lib/ivy";
+import { isWeakGpu } from "../lib/gpu";
 
 type Props = {
   head: { current: Head };
   settingsRef: { current: Settings };
   weatherRef: { current: Weather };
   sceneId: string;
+  quality: Settings["quality"];
   screenW: number;
   screenH: number;
   showRoom: boolean;
@@ -87,7 +89,7 @@ function weatherVolume(splat: SplatMesh | null, def: SceneDef, s: Settings): Wea
   };
 }
 
-export default function WindowView({ head, settingsRef, weatherRef, sceneId, screenW, screenH, showRoom, photoZoom, photoTilt }: Props) {
+export default function WindowView({ head, settingsRef, weatherRef, sceneId, quality, screenW, screenH, showRoom, photoZoom, photoTilt }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const splatRef = useRef<SplatMesh | null>(null);
@@ -135,11 +137,6 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, scr
     };
     onResize();
     window.addEventListener("resize", onResize);
-    const maxRatio = Math.min(window.devicePixelRatio, 2);
-    let ratio = maxRatio;
-    let frames = 0;
-    let fpsTime = 0;
-    let good = 0; // ile pomiarów z rzędu było płynnie
 
     const eye = DEFAULT_EYE.clone();
     let restY: number | null = null;
@@ -154,26 +151,6 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, scr
 
       // pogoda: deszcz, śnieg, mgła, pioruny i jasność sceny
       const dt = Math.min(clock.getDelta(), 0.1);
-            frames++;
-      fpsTime += dt;
-      if (fpsTime > 1.5) {
-        const fps = frames / fpsTime;
-        frames = 0;
-        fpsTime = 0;
-        let next = ratio;
-        if (fps < 45) {
-          next = Math.max(0.5, ratio * 0.8);
-          good = 0;
-        } else if (fps > 57 && ++good >= 3) {
-          next = Math.min(maxRatio, ratio * 1.1);
-          good = 0;
-        }
-        if (Math.abs(next - ratio) > 0.01) {
-          ratio = next;
-          renderer.setPixelRatio(ratio);
-          onResize();
-        }
-      }
       weatherFx.update(dt, weatherRef.current);
       const splat = splatRef.current;
       roomRef.current?.setGrade(weatherFx.grade);
@@ -274,11 +251,13 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, scr
     const scene = sceneRef.current;
     const def = SCENES.find((d) => d.id === sceneId) ?? SCENES[0];
     if (!scene || !def.url) return;
+        // lżejsza wersja splata: wybrana w ustawieniach albo automatycznie przy słabej karcie
+    const lite = quality === "low" || (quality === "auto" && isWeakGpu());
     // scena ze zdjęcia dostaje modyfikator pogody zależny od głębokości
     const grade = def.photo
       ? new WeatherGrade(def.photo.outside ?? def.photo.near * 1.5, def.photo.sky ?? def.photo.near * 60, def.room?.hideBelow)
       : null;
-    const splat = new SplatMesh({ url: def.url, objectModifier: grade?.modifier });
+        const splat = new SplatMesh({ url: (lite && def.liteUrl) || def.url, objectModifier: grade?.modifier });
     gradeRef.current = grade;
     if (weatherRef2.current) weatherRef2.current.gradeMode = !!grade;
     placeSplat(splat, def, settingsRef.current);
@@ -304,7 +283,7 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, scr
       scene.remove(splat);
       splat.dispose();
     };
-  }, [sceneId, settingsRef]);
+  }, [sceneId, quality, settingsRef]);
 
   // 4. Po zmianie rozmiaru ekranu albo ustawień widoku przelicz położenie skanu
   useEffect(() => {

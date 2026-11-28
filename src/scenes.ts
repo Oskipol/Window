@@ -4,6 +4,7 @@ export type SceneDef = {
   id: string;
   name: string;
   url?: string; // plik skanu (.spz / .ply); brak = sama siatka
+  liteUrl?: string;
   // Zwykły skan: położenie i skala ustawiane ręcznie
   position?: [number, number, number]; // cm, ekran to z = 0, scena jest za nim (z < 0)
   scale?: number;
@@ -27,6 +28,7 @@ export const SCENES: SceneDef[] = [
     id: "city",
     name: "Opuszczone miasto",
     url: `${import.meta.env.BASE_URL}scenes/city.spz`,
+        liteUrl: `${import.meta.env.BASE_URL}scenes/city-lite.spz`,
     // z pliku SHARP: obraz 1672×941, ogniskowa 1330 px, parapet ok. 2,15 jednostki od aparatu
     photo: {
       tanX: 836 / 1330.3,

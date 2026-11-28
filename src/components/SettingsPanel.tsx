@@ -1,6 +1,7 @@
 import type { Settings } from "../settings";
 import { SCENES } from "../scenes";
 import { KIND_LABELS, type WeatherKind } from "../lib/weather";
+import { isWeakGpu } from "../lib/gpu";
 
 type Props = {
   settings: Settings;
@@ -33,6 +34,14 @@ export default function SettingsPanel({ settings: s, onChange, onRecalibrate, on
               {d.name}
             </option>
           ))}
+        </select>
+      </label>
+            <label>
+        Jakość
+        <select value={s.quality} onChange={(e) => onChange({ quality: e.target.value as Settings["quality"] })}>
+          <option value="auto">Automatycznie ({isWeakGpu() ? "niska" : "wysoka"})</option>
+          <option value="high">Wysoka</option>
+          <option value="low">Niska (płynniej na słabszym sprzęcie)</option>
         </select>
       </label>
                 {SCENES.find((d) => d.id === s.sceneId)?.photo && (

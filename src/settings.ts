@@ -23,6 +23,7 @@ export type Settings = {
   photoTilt: number;
   weatherMode: "live" | WeatherKind; // pogoda na żywo albo ustawiona ręcznie
   timeMode: "live" | "day" | "night";
+  quality: "auto" | "high" | "low";
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -48,6 +49,8 @@ export const DEFAULT_SETTINGS: Settings = {
   photoTilt: 0.5,
   weatherMode: "live",
   timeMode: "live",
+    quality: "auto",
+  
 };
 
 const KEY = "wirtualne-okno-settings";
