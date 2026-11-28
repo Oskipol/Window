@@ -19,7 +19,7 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [panelOpen, setPanelOpen] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
-  const { head, videoRef } = useHeadTracking(cameraOn);
+  const { head, videoRef } = useHeadTracking(cameraOn, settings.quality)
 
   // pętla rysowania czyta ustawienia z refa, żeby nie przebudowywać sceny przy każdej zmianie
   const settingsRef = useRef(settings);

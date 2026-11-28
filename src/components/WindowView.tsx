@@ -15,6 +15,7 @@ import type { Weather } from "../lib/weather";
 import { Dust } from "../lib/dust";
 import { Ivy } from "../lib/ivy";
 import { isWeakGpu } from "../lib/gpu";
+import { isLowQuality } from "../lib/gpu";
 
 type Props = {
   head: { current: Head };
@@ -137,7 +138,7 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, qua
     };
     onResize();
     window.addEventListener("resize", onResize);
-
+    let lastQuality = ""; // do zmiany rozdzielczości rysowania po zmianie jakości
     const eye = DEFAULT_EYE.clone();
     let restY: number | null = null;
     const head3 = DEFAULT_EYE.clone(); // pozycja głowy po martwej strefie
@@ -148,6 +149,12 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, qua
     renderer.setAnimationLoop(() => {
       const s = settingsRef.current;
       const h = head.current;
+            // rozdzielczość rysowania: niska jakość 1×, wysoka do 2× (ostrzej na ekranach HiDPI)
+      if (s.quality !== lastQuality) {
+        lastQuality = s.quality;
+        renderer.setPixelRatio(isLowQuality(s.quality) ? 1 : Math.min(window.devicePixelRatio, 2));
+        onResize();
+      }
 
       // pogoda: deszcz, śnieg, mgła, pioruny i jasność sceny
       const dt = Math.min(clock.getDelta(), 0.1);
@@ -252,7 +259,7 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, qua
     const def = SCENES.find((d) => d.id === sceneId) ?? SCENES[0];
     if (!scene || !def.url) return;
         // lżejsza wersja splata: wybrana w ustawieniach albo automatycznie przy słabej karcie
-    const lite = quality === "low" || (quality === "auto" && isWeakGpu());
+        const lite = isLowQuality(quality);
     // scena ze zdjęcia dostaje modyfikator pogody zależny od głębokości
     const grade = def.photo
       ? new WeatherGrade(def.photo.outside ?? def.photo.near * 1.5, def.photo.sky ?? def.photo.near * 60, def.room?.hideBelow)
