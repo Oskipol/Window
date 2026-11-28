@@ -56,7 +56,7 @@ export function useHeadTracking(enabled: boolean, quality: Settings["quality"]) 
       landmarker = await FaceLandmarker.createFromOptions(fileset, {
         // niska jakość: twarz liczy procesor, bo karta jest zajęta rysowaniem sceny
         // (zmiana działa po ponownym włączeniu kamerki / odświeżeniu strony)
-        baseOptions: { modelAssetPath: MODEL, delegate: lowRef.current ? "CPU" : "GPU" },
+        baseOptions: { modelAssetPath: MODEL, delegate: "GPU" },
         runningMode: "VIDEO",
         numFaces: 1,
       });
