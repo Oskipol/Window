@@ -8,6 +8,7 @@ export type AnaglyphOptions = {
   test: boolean; // zamiast sceny: tablica testowa do dopasowania kolorów
   leakRed: number; // ile obrazu turkusowego przebija przez czerwone szkło
   leakCyan: number; // ile obrazu czerwonego przebija przez niebieskie szkło
+  mode: "dubois" | "simple" | "gray";
 };
 
 // Tryb 3D na okulary czerwono-niebieskie.
@@ -29,6 +30,7 @@ export class Anaglyph {
         leakCyan: { value: 0 },
         aspect: { value: 1 },
         levels: { value: GHOST_LEVELS },
+        mode: { value: 1 },
       },
       vertexShader:`
         varying vec2 vUv;
@@ -44,6 +46,7 @@ export class Anaglyph {
         uniform bool test;
         uniform float leakRed;
         uniform float leakCyan;
+        uniform int mode;
         uniform float aspect;
         uniform float levels[8];
         varying vec2 vUv;
@@ -60,7 +63,12 @@ export class Anaglyph {
           vec2 gb = kCyan + (1.0 - kCyan) * cyanImg.gb - kCyan * L;
           return vec3(red, gb);
         }
-
+        vec3 dubois(vec3 l, vec3 r) {
+          float R = dot(vec3(0.456, 0.500, 0.176), l) + dot(vec3(-0.043, -0.088, -0.002), r);
+          float G = dot(vec3(-0.040, -0.038, -0.016), l) + dot(vec3(0.378, 0.734, -0.018), r);
+          float B = dot(vec3(-0.015, -0.021, -0.005), l) + dot(vec3(-0.072, -0.113, 1.226), r);
+          return clamp(vec3(R, G, B), 0.0, 1.0);
+        }
         void main() {
           vec3 col = vec3(0.0);
 
@@ -85,7 +93,17 @@ export class Anaglyph {
           } else {
             vec3 a = clamp(texture2D(tLeft, vUv).rgb, 0.0, 1.0);
             vec3 b = clamp(texture2D(tRight, vUv).rgb, 0.0, 1.0);
-            col = combine(swap ? b : a, swap ? a : b, leakRed, leakCyan);
+                        vec3 l = swap ? b : a;
+            vec3 r = swap ? a : b;
+            if (mode == 1) {
+              col = dubois(l, r);
+            } else if (mode == 2) {
+              // w szarościach: oba oczy dostają tę samą jasność, nic się nie gryzie
+              float gl = dot(l, LUMA), gr = dot(r, LUMA);
+              col = combine(vec3(gl), vec3(gr), leakRed, leakCyan);
+            } else {
+              col = combine(l, r, leakRed, leakCyan);
+            }
           }
 
           gl_FragColor = vec4(col, 1.0);
@@ -118,6 +136,7 @@ export class Anaglyph {
     u.test.value = o.test;
     u.leakRed.value = o.leakRed;
     u.leakCyan.value = o.leakCyan;
+        u.mode.value = o.mode === "dubois" ? 1 : o.mode === "gray" ? 2 : 0;
 
     if (!o.test) {
       renderer.setRenderTarget(this.left);

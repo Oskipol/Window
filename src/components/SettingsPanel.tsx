@@ -134,6 +134,17 @@ export default function SettingsPanel({ settings: s, onChange, onRecalibrate, on
               onChange={(e) => onChange({ stereoStrength: +e.target.value })}
             />
           </label>
+                    <label>
+            Kolory w 3D
+            <select
+              value={s.anaglyphMode}
+              onChange={(e) => onChange({ anaglyphMode: e.target.value as Settings["anaglyphMode"] })}
+            >
+              <option value="dubois">Dubois (najmniej przebijania)</option>
+              <option value="simple">Prosty (z dopasowaniem kolorów)</option>
+              <option value="gray">W szarościach (najczyściej)</option>
+            </select>
+          </label>
           <button className="btn" onClick={onGhostTest}>
             Dopasuj kolory do okularów
           </button>

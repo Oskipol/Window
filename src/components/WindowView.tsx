@@ -219,6 +219,7 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, qua
           test: s.ghostTest,
           leakRed: s.leakRed,
           leakCyan: s.leakCyan,
+          mode: s.anaglyphMode,
         });
       } else {
         applyOffAxis(camera, eye, w, hh);

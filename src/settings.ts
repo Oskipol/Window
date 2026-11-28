@@ -24,6 +24,7 @@ export type Settings = {
   weatherMode: "live" | WeatherKind; // pogoda na żywo albo ustawiona ręcznie
   timeMode: "live" | "day" | "night";
   quality: "auto" | "high" | "low";
+  anaglyphMode: "dubois" | "simple" | "gray";
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -50,6 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weatherMode: "live",
   timeMode: "live",
     quality: "auto",
+      anaglyphMode: "dubois",
   
 };
 
