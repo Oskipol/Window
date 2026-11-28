@@ -14,7 +14,6 @@ import { RoomModel } from "../lib/roomModel";
 import type { Weather } from "../lib/weather";
 import { Dust } from "../lib/dust";
 import { Ivy } from "../lib/ivy";
-import { isWeakGpu } from "../lib/gpu";
 import { isLowQuality } from "../lib/gpu";
 
 type Props = {
