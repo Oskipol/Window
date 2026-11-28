@@ -71,7 +71,7 @@ export function useHeadTracking(enabled: boolean, quality: Settings["quality"]) 
         if (stopped) return;
         // niska jakość: twarz wykrywamy 15 razy na sekundę zamiast przy każdej klatce kamerki
         const nowMs = performance.now();
-        const minGap = lowRef.current ? 1000 / 15 : 0;
+        const minGap = lowRef.current ? 1000 / 10 : 0;
         if (video.currentTime !== lastTime && nowMs - lastDetect >= minGap) {
           lastTime = video.currentTime;
           lastDetect = nowMs;
