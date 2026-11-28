@@ -135,6 +135,11 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, scr
     };
     onResize();
     window.addEventListener("resize", onResize);
+    const maxRatio = Math.min(window.devicePixelRatio, 2);
+    let ratio = maxRatio;
+    let frames = 0;
+    let fpsTime = 0;
+    let good = 0; // ile pomiarów z rzędu było płynnie
 
     const eye = DEFAULT_EYE.clone();
     let restY: number | null = null;
@@ -149,6 +154,26 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, scr
 
       // pogoda: deszcz, śnieg, mgła, pioruny i jasność sceny
       const dt = Math.min(clock.getDelta(), 0.1);
+            frames++;
+      fpsTime += dt;
+      if (fpsTime > 1.5) {
+        const fps = frames / fpsTime;
+        frames = 0;
+        fpsTime = 0;
+        let next = ratio;
+        if (fps < 45) {
+          next = Math.max(0.5, ratio * 0.8);
+          good = 0;
+        } else if (fps > 57 && ++good >= 3) {
+          next = Math.min(maxRatio, ratio * 1.1);
+          good = 0;
+        }
+        if (Math.abs(next - ratio) > 0.01) {
+          ratio = next;
+          renderer.setPixelRatio(ratio);
+          onResize();
+        }
+      }
       weatherFx.update(dt, weatherRef.current);
       const splat = splatRef.current;
       roomRef.current?.setGrade(weatherFx.grade);
