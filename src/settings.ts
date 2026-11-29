@@ -45,13 +45,13 @@ export const DEFAULT_SETTINGS: Settings = {
   sceneId: "city",
   showRoom: false,
   showCamera: true,
-  motionScale: 0.3,
-  photoZoom: 1,
+  motionScale: 0.6,
+  photoZoom: 1.1,
   photoTilt: 0.5,
   weatherMode: "live",
   timeMode: "live",
-    quality: "auto",
-      anaglyphMode: "dubois",
+  quality: "auto",
+  anaglyphMode: "dubois",
   
 };
 
