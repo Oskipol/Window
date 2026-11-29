@@ -43,7 +43,7 @@ export class Dust {
     this.geo.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
     this.geo.setAttribute("color", new THREE.BufferAttribute(this.col, 3));
     this.mat = new THREE.PointsMaterial({
-      size: 0.5, // cm (rozmyte, bo kurz blisko oczu jest nieostry)
+      size: 0.4, // cm (rozmyte, bo kurz blisko oczu jest nieostry)
       map: dotTexture(),
       vertexColors: true,
       transparent: true,
