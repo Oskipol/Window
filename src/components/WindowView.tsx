@@ -100,7 +100,7 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, qua
   // 1. Renderer, kamery i pętla rysowania
   useEffect(() => {
     const canvas = canvasRef.current!;
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
     const scene = new THREE.Scene();

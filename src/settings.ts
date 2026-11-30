@@ -46,7 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showRoom: false,
   showCamera: true,
   motionScale: 0.6,
-  photoZoom: 1.1,
+  photoZoom: 1,
   photoTilt: 0.5,
   weatherMode: "live",
   timeMode: "live",
