@@ -28,6 +28,10 @@ export function useHeadTracking(enabled: boolean, quality: Settings["quality"]) 
     let stream: MediaStream | null = null;
     // śledzenie twarzy liczy się w osobnym wątku, żeby nie blokować rysowania
     const worker = new Worker(new URL("../lib/faceWorker.ts", import.meta.url), { type: "module" });
+    let ready = false;
+    worker.addEventListener("message", (e) => {
+      if (e.data.type === "ready") ready = true;
+    });
         worker.onerror = (e) => console.error("Face worker crashed:", e.message, e);
 
     const cleanup = () => {
@@ -51,7 +55,6 @@ export function useHeadTracking(enabled: boolean, quality: Settings["quality"]) 
 
       // ogniskowa kamerki w pikselach
       const f = video.videoWidth / 2 / Math.tan((HFOV * Math.PI) / 360);
-      let ready = false;
       let busy = false; // worker liczy klatkę, nie wysyłamy następnej
       let lastTime = -1;
       let lastDetect = 0;

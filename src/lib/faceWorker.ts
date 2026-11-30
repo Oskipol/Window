@@ -21,16 +21,24 @@ let lm: FaceLandmarker | null = null;
 async function init() {
   // true = wersja wasm jako moduł (w workerze typu module nie ma importScripts)
   const fileset = await FilesetResolver.forVisionTasks(WASM, true);
-  lm = await FaceLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: MODEL, delegate: "GPU" },
-    canvas: new OffscreenCanvas(1, 1),
-    runningMode: "VIDEO",
-    numFaces: 1,
-    minFaceDetectionConfidence: 0.3,
-    minFacePresenceConfidence: 0.3,
-    minTrackingConfidence: 0.3,
-    outputFacialTransformationMatrixes: true,
-  });
+  const make = (delegate: "GPU" | "CPU") =>
+    FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: MODEL, delegate },
+      canvas: delegate === "GPU" ? new OffscreenCanvas(1, 1) : undefined,
+      runningMode: "VIDEO",
+      numFaces: 1,
+      minFaceDetectionConfidence: 0.3,
+      minFacePresenceConfidence: 0.3,
+      minTrackingConfidence: 0.3,
+      outputFacialTransformationMatrixes: true,
+    });
+  try {
+    lm = await make("GPU");
+  } catch (err) {
+    // np. słaba karta albo brak WebGL w workerze: liczymy na procesorze
+    postMessage({ type: "error", message: "GPU nie działa, przechodzę na CPU: " + String(err) });
+    lm = await make("CPU");
+  }
   postMessage({ type: "ready" });
 }
 
