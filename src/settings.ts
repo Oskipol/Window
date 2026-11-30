@@ -45,7 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sceneId: "city",
   showRoom: false,
   showCamera: true,
-  motionScale: 0.3,
+  motionScale: 0.5,
   photoZoom: 1,
   photoTilt: 0.5,
   weatherMode: "live",
