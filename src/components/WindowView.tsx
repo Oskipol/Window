@@ -14,7 +14,7 @@ import { RoomModel } from "../lib/roomModel";
 import type { Weather } from "../lib/weather";
 import { Dust } from "../lib/dust";
 import { Ivy } from "../lib/ivy";
-import { isLowQuality } from "../lib/gpu";
+import { isLowQuality, isWeakGpu } from "../lib/gpu";
 
 type Props = {
   head: { current: Head };
@@ -109,6 +109,7 @@ export default function WindowView({ head, settingsRef, weatherRef, sceneId, qua
       renderer,
       blurAmount: 0.3, // bez dodatkowego rozmycia plamek
       focalAdjustment: 1.0, // trochę ostrzejsze plamki
+      minSortIntervalMs: isWeakGpu() ? 100 : 0,
     });
     spark.renderOrder = -1;
     scene.add(spark);
