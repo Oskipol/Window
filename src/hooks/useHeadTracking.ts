@@ -42,7 +42,7 @@ export function useHeadTracking(enabled: boolean, quality: Settings["quality"]) 
 
     (async () => {
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 640, height: 480, facingMode: "user" },
+        video: { width: 640, height: 480, facingMode: "user", frameRate: { ideal: 60 } },
       });
       if (stopped) return cleanup();
 
