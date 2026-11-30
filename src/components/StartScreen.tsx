@@ -14,16 +14,23 @@ export default function StartScreen({ calibrated, onStart, onSkipCalibration }: 
           z prawdziwą przestrzenią za szybą. Rusz głową, a zobaczysz, co jest za rogiem.
         </p>
         <p className="muted">Obraz z kamerki jest przetwarzany tylko na Twoim komputerze i nigdzie nie jest wysyłany.</p>
-        <div className="row">
-          <button className="btn primary" onClick={onStart}>
-            Włącz kamerę
-          </button>
-          {calibrated && (
-            <button className="btn" onClick={onSkipCalibration}>
-              Start bez kalibracji
+                <div className="row">
+          {calibrated ? (
+            <>
+              <button className="btn primary" onClick={onSkipCalibration}>
+                Start
+              </button>
+              <button className="btn" onClick={onStart}>
+                Kalibruj od nowa
+              </button>
+            </>
+          ) : (
+            <button className="btn primary" onClick={onStart}>
+              Włącz kamerę i skalibruj
             </button>
           )}
         </div>
+        {calibrated && <p className="muted small">Używam zapisanej kalibracji z poprzedniej wizyty.</p>}
         {calibrated && <p className="muted small">Masz zapisaną kalibrację z poprzedniej wizyty.</p>}
       </div>
     </div>
