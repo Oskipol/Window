@@ -1,3 +1,4 @@
+import GpuHint from "./GpuHint";
 type Props = {
   calibrated: boolean;
   onStart: () => void;
@@ -29,6 +30,7 @@ export default function StartScreen({ calibrated, onStart, onSkipCalibration }: 
               Włącz kamerę i skalibruj
             </button>
           )}
+          <GpuHint/>
         </div>
         {calibrated && <p className="muted small">Używam zapisanej kalibracji z poprzedniej wizyty.</p>}
         {calibrated && <p className="muted small">Masz zapisaną kalibrację z poprzedniej wizyty.</p>}
