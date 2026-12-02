@@ -25,16 +25,3 @@ export function isWeakGpu() {
 export function isLowQuality(q: Settings["quality"]) {
   return q === "low" || (q === "auto" && isWeakGpu());
 }
-export async function unusedDiscreteGpu(): Promise<string | null> {
-  if (!isWeakGpu() || !("gpu" in navigator)) return null;
-  try {
-    const adapter = await (navigator as any).gpu.requestAdapter({ powerPreference: "high-performance" });
-    const info = adapter?.info ?? {};
-    const name = `${info.vendor ?? ""} ${info.description ?? ""}`.toLowerCase();
-    if (name.includes("nvidia")) return "NVIDIA";
-    if (name.includes("amd") && !name.includes("radeon(tm) graphics")) return "AMD";
-  } catch {
-    // brak WebGPU albo błąd: nic nie pokazujemy
-  }
-  return null;
-}
