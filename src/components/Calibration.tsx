@@ -167,7 +167,7 @@ export default function Calibration({ head, settings, onDone, onCancel }: Props)
             <h2>Rozmiar ekranu</h2>
             <p>
               Program musi znać prawdziwy rozmiar ekranu, żeby wiedzieć, gdzie są krawędzie okna.
-              Najdokładniej zmierzyć linijką samą świecącą część ekranu.
+              Najdokładniej zmierzyć miarką samą świecącą część ekranu.
             </p>
             <div className="fields">
               <label>
@@ -179,7 +179,7 @@ export default function Calibration({ head, settings, onDone, onCancel }: Props)
                 <input type="number" step="0.1" value={screenH} onChange={(e) => setScreenH(+e.target.value)} />
               </label>
             </div>
-            <p className="muted small">Nie masz linijki? Wpisz przekątną ekranu w calach:</p>
+            <p className="muted small">Wpisz przekątną ekranu w calach:</p>
             <div className="fields">
               <label>
                 Przekątna [cale]

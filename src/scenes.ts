@@ -72,5 +72,13 @@ export const SCENES: SceneDef[] = [
     scale: 12,
     flip: true,
   },
+    {
+    id: "okno",
+    name: "Moje okno",
+    url: `${import.meta.env.BASE_URL}scenes/okno.ply`,
+    position: [0, 0, 60], // aparat = oko widza, 60 cm przed ekranem
+    scale: 1,
+    flip: true,
+  },
   { id: "grid", name: "Sama siatka" },
 ];

@@ -40,12 +40,12 @@ export default function GhostTest({ settings: s, onChange, onClose }: Props) {
       <div className="ghost-panel">
         <b>Dopasowanie kolorów do okularów</b>
         <p className="small">
-          <b>Górny rząd:</b> zamknij <b>{cyanSide}</b> oko i kliknij pole, w którym kwadrat jest najmniej widoczny.
+          <b>Górny rząd:</b> zamknij <b>{cyanSide}</b> oko i kliknij pole, w którym kwadrat i jego tło są tej samej jasności
           <br />
-          <b>Dolny rząd:</b> zamknij <b>{redSide}</b> oko i kliknij pole, w którym koło jest najmniej widoczne.
+          <b>Dolny rząd:</b> zamknij <b>{redSide}</b> oko i kliknij pole, w którym koło i jego tło są tej samej jasności
         </p>
         <p className="muted small">
-          Wybrane: górny {pct(s.leakRed)}, dolny {pct(s.leakCyan)}.
+          Wybrane: górny {pct(s.leakRed)}, dolny {pct(s.leakCyan)}
         </p>
         <div className="row">
           <button className="btn" onClick={() => onChange({ leakRed: 0, leakCyan: 0 })}>
